@@ -4,6 +4,7 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x%20%2F%20Cloud-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-cloud)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-amendil-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/repositories/amendil)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-Minikube-326CE5?logo=kubernetes&logoColor=white)](https://minikube.sigs.k8s.io/)
 
 ## Introduction
