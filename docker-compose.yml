@@ -1,0 +1,240 @@
+services:
+  discovery-service:
+    build:
+      context: ./descovery-service
+      dockerfile: Dockerfile
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
+    command:
+      - "--management.endpoints.web.exposure.include=health,info"
+      - "--management.endpoint.health.show-details=always"
+    healthcheck:
+      test: ["CMD-SHELL", "test -d /proc/1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - microservices-net
+
+  config-service:
+    build:
+      context: ./config-service
+      dockerfile: Dockerfile
+    container_name: config-service
+    ports:
+      - "8888:8888"
+    command:
+      - "--management.endpoints.web.exposure.include=health,info"
+      - "--management.endpoint.health.show-details=always"
+    healthcheck:
+      test: ["CMD-SHELL", "test -d /proc/1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      - discovery-service
+    networks:
+      - microservices-net
+
+  catalogue-db:
+    image: postgres:16
+    container_name: catalogue-db
+    environment:
+      - POSTGRES_DB=catalogue_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=root
+    volumes:
+      - catalogue_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d catalogue_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices-net
+
+  commande-db:
+    image: postgres:16
+    container_name: commande-db
+    environment:
+      - POSTGRES_DB=commande_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=root
+    volumes:
+      - commande_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d commande_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices-net
+
+  paiement-db:
+    image: postgres:16
+    container_name: paiement-db
+    environment:
+      - POSTGRES_DB=paiement_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=root
+    volumes:
+      - paiement_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d paiement_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices-net
+
+  catalogue-service:
+    build:
+      context: ./catalogue-service
+      dockerfile: Dockerfile
+    container_name: catalogue-service
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-service:8888
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://catalogue-db:5432/catalogue_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=root
+    command:
+      - "--eureka.client.service-url.defaultZone=http://discovery-service:8761/eureka/"
+      - "--spring.datasource.url=jdbc:postgresql://catalogue-db:5432/catalogue_db"
+      - "--spring.datasource.username=postgres"
+      - "--spring.datasource.password=root"
+      - "--spring.jpa.hibernate.ddl-auto=update"
+      - "--management.endpoints.web.exposure.include=health,info"
+      - "--management.endpoint.health.show-details=always"
+    healthcheck:
+      test: ["CMD-SHELL", "test -d /proc/1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      catalogue-db:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+    networks:
+      - microservices-net
+
+  commande-service:
+    build:
+      context: ./commande-service
+      dockerfile: Dockerfile
+    container_name: commande-service
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-service:8888
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://commande-db:5432/commande_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=root
+    command:
+      - "--eureka.client.service-url.defaultZone=http://discovery-service:8761/eureka/"
+      - "--spring.datasource.url=jdbc:postgresql://commande-db:5432/commande_db"
+      - "--spring.datasource.username=postgres"
+      - "--spring.datasource.password=root"
+      - "--spring.jpa.hibernate.ddl-auto=update"
+      - "--management.endpoints.web.exposure.include=health,info"
+      - "--management.endpoint.health.show-details=always"
+    healthcheck:
+      test: ["CMD-SHELL", "test -d /proc/1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      commande-db:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+    networks:
+      - microservices-net
+
+  paiement-service:
+    build:
+      context: ./paiement-service
+      dockerfile: Dockerfile
+    container_name: paiement-service
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-service:8888
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://paiement-db:5432/paiement_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=root
+    command:
+      - "--eureka.client.service-url.defaultZone=http://discovery-service:8761/eureka/"
+      - "--spring.datasource.url=jdbc:postgresql://paiement-db:5432/paiement_db"
+      - "--spring.datasource.username=postgres"
+      - "--spring.datasource.password=root"
+      - "--spring.jpa.hibernate.ddl-auto=update"
+      - "--management.endpoints.web.exposure.include=health,info"
+      - "--management.endpoint.health.show-details=always"
+    healthcheck:
+      test: ["CMD-SHELL", "test -d /proc/1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      paiement-db:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      config-service:
+        condition: service_started
+    networks:
+      - microservices-net
+
+  gateway-service:
+    build:
+      context: ./gateway-service
+      dockerfile: Dockerfile
+    container_name: gateway-service
+    ports:
+      - "9000:9000"
+    environment:
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-service:8888
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+    command:
+      - "--eureka.client.service-url.defaultZone=http://discovery-service:8761/eureka/"
+      - "--management.endpoints.web.exposure.include=health,info"
+      - "--management.endpoint.health.show-details=always"
+    healthcheck:
+      test: ["CMD-SHELL", "test -d /proc/1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      - discovery-service
+      - config-service
+      - catalogue-service
+      - commande-service
+      - paiement-service
+    networks:
+      - microservices-net
+
+volumes:
+  catalogue_data:
+  commande_data:
+  paiement_data:
+
+networks:
+  microservices-net:
+    driver: bridge
